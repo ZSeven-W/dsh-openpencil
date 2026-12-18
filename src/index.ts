@@ -112,9 +112,9 @@ type HostContext = Context & {
   sandboxPolicy: SandboxPolicyService
 }
 
-/** Public Host authentication subset; optional on older or headless profiles. */
+/** Public Host authentication subset; optional on DSH >= 0.3 or headless profiles. */
 type ConnectionContext = Context & {
-  connection: { requestRejection(req: IncomingMessage): number | undefined }
+  connection?: { requestRejection?(req: IncomingMessage): number | undefined }
 }
 
 /** Structural subset of DSH's agent and provider call contract. */
@@ -353,7 +353,8 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
 
   ctx.inject(['connection'], connectionCtx => connectionCtx.effect(() => {
     const connection = (connectionCtx as ConnectionContext).connection
-    return editorHost.attachRequestAuthentication(req => connection.requestRejection(req) === undefined)
+    if (typeof connection?.requestRejection !== 'function') return () => {}
+    return editorHost.attachRequestAuthentication(req => connection.requestRejection!(req) === undefined)
   }, 'dsh-openpencil: authenticated Desktop editor requests'))
 
   // Optional Web routes: only mounted when a webServer service exists
@@ -391,7 +392,7 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
     const disposeEditorRoute = webServer.register({
       kind: 'prefix',
       path: EDITOR_ROUTE_PREFIX,
-      handler: (req, res) => editorHost.handle(req, res),
+      handler: (req, res, peer?: unknown) => editorHost.handle(req, res, peer),
     })
     return async () => {
       disposeEditorRoute()

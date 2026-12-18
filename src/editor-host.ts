@@ -639,7 +639,7 @@ export class EditorHostController {
     }
   }
 
-  async handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  async handle(req: IncomingMessage, res: ServerResponse, peer?: unknown): Promise<void> {
     try {
       this.#prune()
       // Host and Origin are caller-controlled HTTP data. Apply the transport
@@ -647,6 +647,9 @@ export class EditorHostController {
       // a LAN client cannot spoof localhost to launch, refresh, read, mutate,
       // recover, or close a managed editor session.
       requireLoopbackPeer(req)
+      const authenticate: EditorRequestAuthentication = candidate => (
+        peer !== undefined || this.#requestAuthentication?.(candidate) === true
+      )
       const url = new URL(req.url ?? '/', 'http://dsh.invalid')
       const launch = new RegExp(`^${EDITOR_ROUTE_PREFIX}/([A-Za-z0-9_.-]+)/launch$`).exec(url.pathname)
       const refresh = new RegExp(`^${EDITOR_ROUTE_PREFIX}/([A-Za-z0-9_.-]+)/refresh$`).exec(url.pathname)
@@ -673,28 +676,28 @@ export class EditorHostController {
         }
         const routeGeneration = this.#routeGeneration
         await this.#serializeLaunch(() => this.#launch(
-          launch[1]!, requestOrigin(req, this.#requestAuthentication), res, routeGeneration, ownerSessionId,
+          launch[1]!, requestOrigin(req, authenticate), res, routeGeneration, ownerSessionId,
         ))
         return
       }
       if (refresh !== null && req.method === 'POST') {
-        requestOrigin(req, this.#requestAuthentication)
+        requestOrigin(req, authenticate)
         await readRequestBody(req).catch(() => Buffer.alloc(0))
         await this.#refresh(refresh[1]!, res)
         return
       }
       if (legacyRefresh && req.method === 'POST') {
-        requestOrigin(req, this.#requestAuthentication)
+        requestOrigin(req, authenticate)
         await readRequestBody(req).catch(() => Buffer.alloc(0))
         throw new HttpError(410, 'This editor card predates restart-safe editing; open the .op file in a new editable OpenPencil card')
       }
       if (save !== null && req.method === 'POST') {
-        requestOrigin(req, this.#requestAuthentication)
+        requestOrigin(req, authenticate)
         await this.#save(save[1]!, req, res)
         return
       }
       if (ready !== null && req.method === 'POST') {
-        requestOrigin(req, this.#requestAuthentication)
+        requestOrigin(req, authenticate)
         const body = await readRequestBody(req)
         let sessionId: unknown
         try {
@@ -716,28 +719,28 @@ export class EditorHostController {
         return
       }
       if (recovery !== null && req.method === 'POST') {
-        requestOrigin(req, this.#requestAuthentication)
+        requestOrigin(req, authenticate)
         await readRequestBody(req).catch(() => Buffer.alloc(0))
         const snapshot = await this.#captureRecoveryForSession(recovery[1]!, 'client-dispose')
         json(res, 200, { ok: true, recovery: snapshot ?? null })
         return
       }
       if (recoveryItem !== null && req.method === 'POST') {
-        requestOrigin(req, this.#requestAuthentication)
+        requestOrigin(req, authenticate)
         await readRequestBody(req).catch(() => Buffer.alloc(0))
         const restored = await this.#restoreRecoveryForSession(recoveryItem[1]!, recoveryItem[2]!)
         json(res, 200, { ok: true, ...restored })
         return
       }
       if (recoveryItem !== null && req.method === 'DELETE') {
-        requestOrigin(req, this.#requestAuthentication)
+        requestOrigin(req, authenticate)
         await readRequestBody(req).catch(() => Buffer.alloc(0))
         const discarded = await this.#discardRecoveryForSession(recoveryItem[1]!, recoveryItem[2]!)
         json(res, 200, { ok: true, discarded })
         return
       }
       if (close !== null && req.method === 'DELETE') {
-        requestOrigin(req, this.#requestAuthentication)
+        requestOrigin(req, authenticate)
         await readRequestBody(req).catch(() => Buffer.alloc(0))
         await this.#close(close[1]!)
         json(res, 200, { ok: true })

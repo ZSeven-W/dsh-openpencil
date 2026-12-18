@@ -1326,3 +1326,26 @@ test('authenticated missing-Origin requests still require a canonical local Host
     await harness.cleanup()
   }
 })
+
+test('DSH 0.3 WebServer peer admission authorizes missing-Origin Desktop requests without connection.requestRejection', async () => {
+  const harness = await createHarness(0)
+  try {
+    const dispatch = async ({ peer, host = '127.0.0.1:3080', localPort = 3080, origin, site } = {}) => {
+      const req = pendingRequest('/_dsh/dsh-openpencil/editor/refresh', 'POST', harness.origin, '127.0.0.1')
+      req.headers = { host, ...(origin === undefined ? {} : { origin }), ...(site === undefined ? {} : { 'sec-fetch-site': site }) }
+      req.socket.localPort = localPort
+      const res = new MockResponse()
+      const handled = harness.controller.handle(req, res, peer)
+      req.end()
+      await handled
+      return res.statusCode
+    }
+    assert.equal(await dispatch({ peer: undefined }), 403, 'unadmitted missing-Origin stays rejected')
+    assert.equal(await dispatch({ peer: { id: 'desktop-peer' } }), 410, 'admitted DSH 0.3 peer reaches the route')
+    assert.equal(await dispatch({ peer: { id: 'desktop-peer' }, site: 'cross-site' }), 403, 'cross-site still rejected')
+    assert.equal(await dispatch({ peer: { id: 'desktop-peer' }, host: '127.0.0.1:3081' }), 403, 'wrong port still rejected')
+    assert.equal(await dispatch({ peer: { id: 'desktop-peer' }, origin: 'dsh-app://app' }), 403, 'explicit non-HTTP Origin stays rejected')
+  } finally {
+    await harness.cleanup()
+  }
+})
