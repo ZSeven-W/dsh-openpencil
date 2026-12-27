@@ -1,3 +1,7 @@
+> [!IMPORTANT]
+> **This standalone repository has been merged into [`ZSeven-W/openpencil`](https://github.com/ZSeven-W/openpencil/tree/main/packages/op-dsh) (`packages/op-dsh`) and archived.**
+> Please file all new issues, pull requests, and releases in [`ZSeven-W/openpencil`](https://github.com/ZSeven-W/openpencil).
+
 <p align="center">
   <img src="./docs/images/dsh-openpencil-logo.png" alt="DSH OpenPencil" width="120" />
 </p>

@@ -1,3 +1,7 @@
+> [!IMPORTANT]
+> **本独立仓库已合并迁移至 [`ZSeven-W/openpencil`](https://github.com/ZSeven-W/openpencil/tree/main/packages/op-dsh)（`packages/op-dsh`）并只读归档。**
+> 后续所有 Issue、PR 与版本发布请前往 [`ZSeven-W/openpencil`](https://github.com/ZSeven-W/openpencil)。
+
 <p align="center">
   <img src="./docs/images/dsh-openpencil-logo.png" alt="DSH OpenPencil" width="120" />
 </p>
